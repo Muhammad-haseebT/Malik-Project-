@@ -1,0 +1,12 @@
+{
+  "name": "FypFrontEnd",
+  "displayName": "FypFrontEnd",
+  "expo": {
+    "icon": "./assets/Logo.png",
+    "splash": {
+      "image": "./assets/Logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    }
+  }
+}
