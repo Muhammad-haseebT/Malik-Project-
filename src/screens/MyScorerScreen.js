@@ -10,8 +10,8 @@ import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { getMatchScorer } from '../api/matchApi';
 import { getData } from '../utils/storage';
-import MatchCard from '../components/MatchCard';
-import LoadingSpinner from '../components/LoadingSpinner';
+import MatchCard from '../components/common/MatchCard';
+import LoadingSpinner from '../components/common/LoadingSpinner';
 
 const MyScorerScreen = () => {
   const navigation = useNavigation();

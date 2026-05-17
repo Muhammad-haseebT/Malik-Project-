@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { getSeasons, createSeason } from '../api/seasonApi';
 import { getData } from '../utils/storage';
-import LoadingSpinner from '../components/LoadingSpinner';
+import LoadingSpinner from '../components/common/LoadingSpinner';
 
 const SeasonsScreen = () => {
   const navigation = useNavigation();
@@ -22,6 +22,7 @@ const SeasonsScreen = () => {
   const [loading, setLoading] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [newSeasonName, setNewSeasonName] = useState('');
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const fetchSeasons = async () => {
     setLoading(true);
@@ -37,6 +38,9 @@ const SeasonsScreen = () => {
 
   useEffect(() => {
     fetchSeasons();
+    getData('account').then(acc => {
+      setIsAdmin(acc?.role?.toUpperCase() === 'ADMIN');
+    });
   }, []);
 
   const handleCreateSeason = async () => {
@@ -95,12 +99,14 @@ const SeasonsScreen = () => {
         />
       )}
 
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => setCreateModalOpen(true)}
-      >
-        <Icon name="add" size={30} color="white" />
-      </TouchableOpacity>
+      {isAdmin && (
+        <TouchableOpacity
+          style={styles.fab}
+          onPress={() => setCreateModalOpen(true)}
+        >
+          <Icon name="add" size={30} color="white" />
+        </TouchableOpacity>
+      )}
 
       {/* Create Modal */}
       <Modal visible={createModalOpen} transparent animationType="slide">

@@ -30,7 +30,6 @@ const LoginScreen = () => {
       const response = await login({ username, password });
 
       if (response.status === 200) {
-        alert(response.data);
         await storeData('account', response.data);
         Alert.alert('Success', 'Login successful!');
         navigation.replace('Main');

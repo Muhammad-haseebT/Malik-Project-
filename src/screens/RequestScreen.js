@@ -9,9 +9,9 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { getData } from '../utils/storage';
-import AdminTeamRequests from '../components/AdminTeamRequests';
-import PlayerRequests from '../components/PlayerRequests';
-import LoadingSpinner from '../components/LoadingSpinner';
+import AdminTeamRequests from '../components/features/requests/AdminTeamRequests';
+import PlayerRequests from '../components/features/requests/PlayerRequests';
+import LoadingSpinner from '../components/common/LoadingSpinner';
 
 const RequestScreen = () => {
   const navigation = useNavigation();

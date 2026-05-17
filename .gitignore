@@ -18,3 +18,4 @@ ios/build/
 *.log
 *.keystore
 .DS_Store
+react_js_items

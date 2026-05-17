@@ -14,7 +14,8 @@ import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { getAccounts, deleteAccount } from '../api/accountsApi';
 import AccountForm from '../components/AccountForm';
-import LoadingSpinner from '../components/LoadingSpinner';
+import LoadingSpinner from '../components/common/LoadingSpinner';
+import { getData } from '../utils/storage';
 
 const ManageAccountsScreen = () => {
   const navigation = useNavigation();
@@ -42,7 +43,25 @@ const ManageAccountsScreen = () => {
   };
 
   useEffect(() => {
-    fetchAccounts();
+    const checkAdmin = async () => {
+      try {
+        const parsedUser = await getData("account");
+        if (parsedUser) {
+          if (parsedUser.role?.toUpperCase() !== "ADMIN") {
+            Alert.alert("Access Denied", "Only administrators can manage accounts.");
+            navigation.goBack();
+          } else {
+            fetchAccounts();
+          }
+        } else {
+          navigation.goBack();
+        }
+      } catch (error) {
+        console.error("Error checking admin status:", error);
+        navigation.goBack();
+      }
+    };
+    checkAdmin();
   }, []);
 
   const handleSearch = text => {
@@ -149,7 +168,7 @@ const ManageAccountsScreen = () => {
       ) : (
         <FlatList
           data={filteredAccounts}
-          keyExtractor={item => item.id.toString()}
+          keyExtractor={item => (item.id || item._id || Math.random()).toString()}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={

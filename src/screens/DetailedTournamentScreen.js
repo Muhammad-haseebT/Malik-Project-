@@ -9,40 +9,59 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getTournamentOverviewApi } from '../api/tournamentAPi';
-import TournamentOverview from '../components/TournamentOverview';
-import TournamentFixtures from '../components/TournamentFixtures';
-import TournamentTeams from '../components/TournamentTeams';
-import TournamentPoints from '../components/TournamentPoints';
-import TournamentStatsTab from '../components/TournamentStatsTab';
-import LoadingSpinner from '../components/LoadingSpinner';
+import TournamentOverview from '../components/features/tournament/TournamentOverview';
+import TournamentFixtures from '../components/features/tournament/TournamentFixtures';
+import TournamentTeams from '../components/features/tournament/TournamentTeams';
+import TournamentPoints from '../components/features/tournament/TournamentPoints';
+import TournamentStatsTab from '../components/features/tournament/TournamentStatsTab';
+import LoadingSpinner from '../components/common/LoadingSpinner';
 
 const DetailedTournamentScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { tournamentId, tournamentName } = route.params;
+  const { tournamentId, tournamentName, sportId } = route.params;
+  const sportsList = [
+    "cricket",
+    "futsal",
+    "volleyball",
+    "tabletennis",
+    "badminton",
+    "ludo",
+    "tugofwar",
+    "chess",
+  ];
+  const sportName = sportsList[(sportId || overview?.sportId || 1) - 1];
 
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(false);
   const [overview, setOverview] = useState({});
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // Fetch Overview Data
   useEffect(() => {
     const fetchOverview = async () => {
-      if (activeTab === 'overview') {
-        setLoading(true);
-        try {
-          const response = await getTournamentOverviewApi(tournamentId);
-          setOverview(response.data);
-        } catch (error) {
-          console.error('Error fetching overview:', error);
-        } finally {
-          setLoading(false);
-        }
+      setLoading(true);
+      try {
+        const response = await getTournamentOverviewApi(tournamentId);
+        setOverview(response.data || {});
+      } catch (error) {
+        console.error('Error fetching overview:', error);
+      } finally {
+        setLoading(false);
       }
     };
-    fetchOverview();
-  }, [activeTab, tournamentId]);
+    if (tournamentId) {
+      fetchOverview();
+    }
+    AsyncStorage.getItem("account").then(res => {
+      if (res) {
+        const account = JSON.parse(res);
+        setIsAdmin(account?.role?.toUpperCase() === "ADMIN");
+      }
+    });
+  }, [tournamentId]);
 
   const handleEdit = () => {
     navigation.navigate('CreateTournament', {
@@ -75,9 +94,11 @@ const DetailedTournamentScreen = () => {
           <Text style={styles.headerTitle} numberOfLines={1}>
             {tournamentName || 'Tournament'}
           </Text>
-          <TouchableOpacity onPress={handleEdit} style={styles.iconButton}>
-            <Icon name="pencil" size={24} color="white" />
-          </TouchableOpacity>
+          {isAdmin && (
+            <TouchableOpacity onPress={handleEdit} style={styles.iconButton}>
+              <Icon name="pencil" size={24} color="white" />
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Scrollable Tabs */}
@@ -117,20 +138,29 @@ const DetailedTournamentScreen = () => {
               </ScrollView>
             )}
             {activeTab === 'fixtures' && (
-              <TournamentFixtures tournamentId={tournamentId} />
+              <TournamentFixtures
+                tournamentId={tournamentId}
+                sportId={sportId || overview?.sportId}
+              />
             )}
             {activeTab === 'teams' && (
-              <TournamentTeams tournamentId={tournamentId} />
+              <TournamentTeams 
+                tournamentId={tournamentId} 
+                sportId={sportId || overview?.sportId} 
+              />
             )}
             {activeTab === 'points' && (
               <ScrollView contentContainerStyle={styles.scrollContent}>
-                <TournamentPoints tournamentId={tournamentId} />
+                <TournamentPoints 
+                  tournamentId={tournamentId} 
+                  sport={sportName} 
+                />
               </ScrollView>
             )}
             {activeTab === 'stats' && (
               <TournamentStatsTab
                 tournamentId={tournamentId}
-                sport={overview.sport || 'cricket'}
+                sport={sportName || 'cricket'}
               />
             )}
           </>

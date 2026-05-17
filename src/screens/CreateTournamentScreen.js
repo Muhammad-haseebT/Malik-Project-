@@ -12,13 +12,26 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { createTournamentAPi, updateTournamentAPi } from '../api/tournamentAPi';
-import LoadingSpinner from '../components/LoadingSpinner';
+import LoadingSpinner from '../components/common/LoadingSpinner';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const CreateTournamentScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const params = route.params || {};
   const { seasonID, sportID, tournamentId, type } = params;
+
+  useEffect(() => {
+    AsyncStorage.getItem("account").then(res => {
+      if (res) {
+        const account = JSON.parse(res);
+        if (account?.role?.toUpperCase() !== "ADMIN") {
+          Alert.alert("Access Denied", "Only Admin can create tournaments");
+          navigation.goBack();
+        }
+      }
+    });
+  }, []);
 
   const today = new Date().toISOString().split('T')[0];
   const [loading, setLoading] = useState(false);

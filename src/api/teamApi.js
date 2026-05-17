@@ -1,19 +1,17 @@
-import axios from 'axios';
-import { ip } from '../../config';
+import axios from "axios";
+import { ip as url } from "../../config";
 
-const url = ip;
-
-export const getTeamsByTournamentId = async tournamentId => {
+export const getTeamsByTournamentId = async (tournamentId) => {
   const r = await axios.get(`${url}team/tournament/${tournamentId}`);
   return r.data ?? []; // array
 };
 
-export const getMyTeamByTournamentIdAndPlayerId = async (
+export const getMyTeamByTournamentIdAndAccountId = async (
   tournamentId,
-  playerId,
+  accountId,
 ) => {
   const r = await axios.get(
-    `${url}team/tournament/account/${tournamentId}/${playerId}`,
+    `${url}team/tournament/account/${tournamentId}/${accountId}`,
   );
   return r.data; // object
 };
@@ -30,21 +28,31 @@ export const getTeamRequests = async () => {
   return r.data ?? []; // array
 };
 //approve team request
-export const approveTeamRequest = async teamRequestId => {
+export const approveTeamRequest = async (teamRequestId) => {
   const r = await axios.put(`${url}teamRequest/approve/${teamRequestId}`);
   return r.data;
 };
 //reject team request
-export const rejectTeamRequest = async teamRequestId => {
+export const rejectTeamRequest = async (teamRequestId) => {
   const r = await axios.put(`${url}teamRequest/reject/${teamRequestId}`);
   return r.data;
 };
-export const createTeamRequest = async object => {
+export const createTeamRequest = async (object) => {
   const r = await axios.post(`${url}teamRequest`, object);
   return r.data;
 };
 
-export const getPlayersByTeamId = async teamId => {
+export const getPlayersByTeamId = async (teamId) => {
   const r = await axios.get(`${url}team/${teamId}/players`);
   return r.data ?? []; // array
+};
+
+export const reuseTeam = async (data) => {
+  const r = await axios.post(`${url}team/reuse`, data);
+  return r;
+};
+
+export const getPlayerTeamHistory = async (playerId) => {
+  const r = await axios.get(`${url}team/player/${playerId}/history`);
+  return r;
 };

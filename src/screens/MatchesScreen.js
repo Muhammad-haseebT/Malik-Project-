@@ -9,10 +9,10 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { getMatchBySportAndStatus } from '../api/matchApi';
-import SportFilter from '../components/SportFilter';
-import StatusFilter from '../components/StatusFilter';
-import MatchCard from '../components/MatchCard';
-import LoadingSpinner from '../components/LoadingSpinner';
+import SportFilter from '../components/common/SportFilter';
+import StatusFilter from '../components/common/StatusFilter';
+import MatchCard from '../components/common/MatchCard';
+import LoadingSpinner from '../components/common/LoadingSpinner';
 
 const MatchesScreen = () => {
   const navigation = useNavigation();
@@ -20,6 +20,7 @@ const MatchesScreen = () => {
   const [selectedSport, setSelectedSport] = useState('All');
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [loading, setLoading] = useState(false);
+  const [sortOrder, setSortOrder] = useState('asc'); // "asc" | "desc"
 
   useEffect(() => {
     const fetchMatches = async () => {
@@ -43,16 +44,41 @@ const MatchesScreen = () => {
     fetchMatches();
   }, [selectedSport, selectedStatus]);
 
+  const sortedMatches = [...matches].sort((a, b) => {
+    const aDate = new Date(`${a.date?.split('T')[0]}T${a.time || '00:00'}`);
+    const bDate = new Date(`${b.date?.split('T')[0]}T${b.time || '00:00'}`);
+    return sortOrder === 'asc' ? aDate - bDate : bDate - aDate;
+  });
+
   return (
     <View style={styles.container}>
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={() => navigation.goBack()}
-      >
-        <Icon name="arrow-back" size={24} color="white" />
-      </TouchableOpacity>
+      <View style={styles.headerRow}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Icon name="arrow-back" size={24} color="white" />
+        </TouchableOpacity>
 
-      <Text style={styles.header}>Matches</Text>
+        <Text style={styles.header}>Matches</Text>
+
+        <TouchableOpacity
+          style={styles.sortButton}
+          onPress={() =>
+            setSortOrder(prev => (prev === 'asc' ? 'desc' : 'asc'))
+          }
+          disabled={loading}
+        >
+          <Icon
+            name={sortOrder === 'asc' ? 'arrow-down' : 'arrow-up'}
+            size={14}
+            color="#ef4444"
+          />
+          <Text style={styles.sortButtonText}>
+            {sortOrder === 'asc' ? 'Oldest' : 'Newest'}
+          </Text>
+        </TouchableOpacity>
+      </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <SportFilter
@@ -71,7 +97,7 @@ const MatchesScreen = () => {
             {matches.length === 0 ? (
               <Text style={styles.noData}>No matches found</Text>
             ) : (
-              matches.map(match => (
+              sortedMatches.map(match => (
                 <MatchCard
                   key={match.id}
                   title={match.tournamentName}
@@ -80,7 +106,7 @@ const MatchesScreen = () => {
                   extra={
                     match.status === 'LIVE'
                       ? 'LIVE'
-                      : `${match.date} ${match.time}`
+                      : `${match.date?.split('T')[0]} ${match.time || ''}`
                   }
                   onClick={() => navigation.navigate('MatchDetails', { match })}
                 />
@@ -99,22 +125,41 @@ const styles = StyleSheet.create({
     backgroundColor: '#f3f4f6',
     padding: 16,
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+    marginTop: 10,
+    zIndex: 10,
+  },
   backButton: {
-    position: 'absolute',
-    top: 16,
-    left: 16,
     backgroundColor: '#dc2626',
     borderRadius: 20,
     padding: 8,
-    zIndex: 10,
     elevation: 5,
   },
   header: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#dc2626', // red-600
-    textAlign: 'center',
-    marginBottom: 20,
+    color: '#dc2626',
+  },
+  sortButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'white',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    elevation: 2,
+  },
+  sortButtonText: {
+    color: '#ef4444',
+    fontWeight: 'bold',
+    fontSize: 12,
+    marginLeft: 4,
   },
   scrollContent: {
     paddingTop: 50, // Space for header/back button

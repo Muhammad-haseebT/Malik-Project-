@@ -14,7 +14,9 @@ import {
 } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { getTournamentsBySeason } from '../api/seasonApi';
-import LoadingSpinner from '../components/LoadingSpinner';
+import LoadingSpinner from '../components/common/LoadingSpinner';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect } from 'react';
 
 const TournamentDetailScreen = () => {
   const navigation = useNavigation();
@@ -23,6 +25,16 @@ const TournamentDetailScreen = () => {
 
   const [tournaments, setTournaments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem("account").then(res => {
+      if (res) {
+        const account = JSON.parse(res);
+        setIsAdmin(account?.role?.toUpperCase() === "ADMIN");
+      }
+    });
+  }, []);
 
   const fetchTournaments = async () => {
     if (!seasonID) return;
@@ -106,9 +118,11 @@ const TournamentDetailScreen = () => {
           contentContainerStyle={{ paddingBottom: 80 }}
         />
 
-        <TouchableOpacity style={styles.fab} onPress={handleAddTournament}>
-          <Icon name="add" size={30} color="white" />
-        </TouchableOpacity>
+        {isAdmin && (
+          <TouchableOpacity style={styles.fab} onPress={handleAddTournament}>
+            <Icon name="add" size={30} color="white" />
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );

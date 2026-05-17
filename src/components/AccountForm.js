@@ -63,6 +63,7 @@ const AccountForm = ({
         placeholder="Name"
         value={name}
         onChangeText={setName}
+        placeholderTextColor="#9ca3af"
       />
 
       <TextInput
@@ -71,6 +72,7 @@ const AccountForm = ({
         value={username}
         onChangeText={setUsername}
         autoCapitalize="none"
+        placeholderTextColor="#9ca3af"
       />
 
       <TextInput
@@ -81,6 +83,7 @@ const AccountForm = ({
         value={password}
         onChangeText={setPassword}
         secureTextEntry
+        placeholderTextColor="#9ca3af"
       />
 
       <TouchableOpacity style={styles.button} onPress={handleSubmit}>

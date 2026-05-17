@@ -1,32 +1,34 @@
-import axios from 'axios';
-import { ip } from '../../config';
-
-const BASE_URL = ip;
+import axios from "axios";
+import { ip as BASE_URL } from "../../config";
 
 //take match id and file(multipart image)
-
-export const createMedia = async (matchId, file) => {
+export const createMedia = async (matchId, ballId, file, comment = "") => {
+  if (!matchId || !ballId || !file) {
+    throw new Error("matchId, ballId ya file missing hai");
+  }
   try {
     const formData = new FormData();
-    formData.append('file', {
+    // React Native needs specific file formatting for FormData
+    formData.append("file", {
       uri: file.uri,
-      type: file.type,
-      name: file.name,
+      type: file.type || "image/jpeg",
+      name: file.name || "upload.jpg",
     });
-    formData.append('matchId', matchId);
 
-    const response = await axios.post(`${BASE_URL}media/upload`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    // ✅ comment also as query param
+    const response = await axios.post(
+      `${BASE_URL}media?matchId=${matchId}&ballId=${ballId}&comment=${encodeURIComponent(comment)}`,
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } },
+    );
     return response.data;
   } catch (error) {
-    console.error('Error uploading media:', error);
+    console.error("Upload error:", error.response?.data || error.message);
     throw error;
   }
 };
-//get by tournament id
+
+//get by tournament id (Note: endpoint URL is sportId but comment says tournament, kept as is)
 export const getMediaBySportId = async (sportId, page, size) => {
   try {
     const response = await axios.get(
@@ -34,10 +36,11 @@ export const getMediaBySportId = async (sportId, page, size) => {
     );
     return response.data;
   } catch (error) {
-    console.error('Error fetching media:', error);
+    console.error("Error fetching media:", error);
     throw error;
   }
 };
+
 //get by season id
 export const getMediaBySeasonId = async (seasonId, page, size) => {
   try {
@@ -46,10 +49,11 @@ export const getMediaBySeasonId = async (seasonId, page, size) => {
     );
     return response.data;
   } catch (error) {
-    console.error('Error fetching media:', error);
+    console.error("Error fetching media:", error);
     throw error;
   }
 };
+
 //get by tournament id
 export const getMediaByTournamentId = async (tournamentId, page, size) => {
   try {
@@ -58,7 +62,61 @@ export const getMediaByTournamentId = async (tournamentId, page, size) => {
     );
     return response.data;
   } catch (error) {
-    console.error('Error fetching media:', error);
+    console.error("Error fetching media:", error);
     throw error;
+  }
+};
+
+export const getMediaByBallId = async (ballId) => {
+  try {
+    const response = await axios.get(`${BASE_URL}media/ball/${ballId}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching ball media:", error);
+    throw error;
+  }
+};
+
+export const getMediaByMatchId = async (matchId) => {
+  try {
+    const response = await axios.get(`${BASE_URL}media/match/${matchId}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching match media:", error);
+    throw error;
+  }
+};
+
+export const toggleFavouriteMedia = async (accountId, mediaId, matchId) => {
+  try {
+    const response = await axios.post(`${BASE_URL}media/favourite/toggle`, {
+      accountId,
+      mediaId,
+      matchId,
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Error toggling favourite media:", error);
+    throw error;
+  }
+};
+
+export const getAccountFavouriteMedia = async (accountId) => {
+  try {
+    const response = await axios.get(`${BASE_URL}media/favourite/account/${accountId}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching account favourite media:", error);
+    throw error;
+  }
+};
+
+export const getMatchFavouriteMediaIds = async (matchId, accountId) => {
+  try {
+    const response = await axios.get(`${BASE_URL}media/favourite/match/${matchId}/account/${accountId}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching match favourite media ids:", error);
+    return [];
   }
 };

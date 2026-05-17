@@ -22,6 +22,8 @@ import MatchesScreen from '../screens/MatchesScreen';
 import StatsScreen from '../screens/StatsScreen';
 import SportSelectionScreen from '../screens/SportSelectionScreen';
 import MatchDetailsScreen from '../screens/MatchDetailsScreen';
+import FavouriteMediaScreen from '../screens/FavouriteMediaScreen';
+import PlayerComparisonScreen from '../screens/PlayerComparisonScreen';
 
 const Stack = createNativeStackNavigator();
 const Drawer = createDrawerNavigator();
@@ -44,6 +46,8 @@ function MainDrawer() {
       <Drawer.Screen name="ManageAccounts" component={ManageAccountsScreen} />
       <Drawer.Screen name="MyScorer" component={MyScorerScreen} />
       <Drawer.Screen name="Request" component={RequestScreen} />
+      <Drawer.Screen name="FavouriteMedia" component={FavouriteMediaScreen} />
+      <Drawer.Screen name="PlayerComparison" component={PlayerComparisonScreen} />
     </Drawer.Navigator>
   );
 }

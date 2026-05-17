@@ -7,7 +7,7 @@ import {
 } from '@react-navigation/native';
 import { getTournamentsBySport } from '../api/seasonApi';
 import { getMediaBySportId } from '../api/mediaApi';
-import TournamentDetailComponent from '../components/TournamentDetailComponent';
+import TournamentDetailComponent from '../components/features/tournament/TournamentDetailComponent';
 
 const SportTournamentDetailScreen = () => {
   const navigation = useNavigation();
@@ -73,7 +73,6 @@ const SportTournamentDetailScreen = () => {
     <View style={styles.container}>
       <TournamentDetailComponent
         option="sport"
-        navigate={navigation}
         name={seasonName}
         tournaments={tournaments}
         seasonID={seasonID}

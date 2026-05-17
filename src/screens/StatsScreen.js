@@ -10,14 +10,44 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { Picker } from '@react-native-picker/picker';
 import Icon from 'react-native-vector-icons/Ionicons';
-import LoadingSpinner from '../components/LoadingSpinner';
-import CricketPlayerStats from '../components/CricketPlayerStats';
+import LoadingSpinner from '../components/common/LoadingSpinner';
+import CricketPlayerStats from '../components/features/stats/CricketPlayerStats';
+import FutsalPlayerStats from '../components/features/stats/FutsalPlayerStats';
+import VolleyballPlayerStats from '../components/features/stats/VolleyballPlayerStats';
+import BadmintonPlayerStats from '../components/features/stats/BadmintonPlayerStats';
+import TableTennisPlayerStats from '../components/features/stats/TableTennisPlayerStats';
+import LudoPlayerStats from '../components/features/stats/LudoPlayerStats';
+import ChessPlayerStats from '../components/features/stats/ChessPlayerStats';
+import TugOfWarPlayerStats from '../components/features/stats/TugOfWarPlayerStats';
 import { getData } from '../utils/storage';
 import {
   getPlayerStats,
   getPlayerTournamentStats,
   getTournamentNamesandIds,
 } from '../api/statsApi';
+
+const SPORTS = [
+  { key: "cricket", label: "Cricket", emoji: "🏏" },
+  { key: "futsal", label: "Futsal", emoji: "⚽" },
+  { key: "volleyball", label: "Volleyball", emoji: "🏐" },
+  { key: "badminton", label: "Badminton", emoji: "🏸" },
+  { key: "table tennis", label: "Table Tennis", emoji: "🏓" },
+  { key: "ludo", label: "Ludo", emoji: "🎲" },
+  { key: "chess", label: "Chess", emoji: "♟️" },
+  { key: "tug of war", label: "Tug Of War", emoji: "💪" },
+];
+
+const StatsComponent = ({ activeSport, stats }) => {
+  const s = activeSport?.toLowerCase().replace(/ /g, '');
+  if (s === 'futsal') return <FutsalPlayerStats stats={stats} />;
+  if (s === 'volleyball') return <VolleyballPlayerStats stats={stats} />;
+  if (s === 'badminton') return <BadmintonPlayerStats stats={stats} />;
+  if (s === 'tabletennis') return <TableTennisPlayerStats stats={stats} />;
+  if (s === 'ludo') return <LudoPlayerStats stats={stats} />;
+  if (s === 'chess') return <ChessPlayerStats stats={stats} />;
+  if (s === 'tugofwar') return <TugOfWarPlayerStats stats={stats} />;
+  return <CricketPlayerStats stats={stats} />;
+};
 
 const StatsScreen = () => {
   const navigation = useNavigation();
@@ -85,8 +115,24 @@ const StatsScreen = () => {
     }
   };
 
-  const currentStats =
-    activeView === 'overall' ? overallStats : tournamentStats;
+  const handleSportChange = async (sportKey) => {
+    setSelectedSport(sportKey);
+    if (activeView === 'overall' && playerId) {
+      try {
+        setLoading(true);
+        const statsResponse = await getPlayerStats(playerId, sportKey);
+        setOverallStats(statsResponse);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
+  const currentStats = activeView === 'overall' ? overallStats : tournamentStats;
+  const detectedSport = currentStats?.sport?.toLowerCase() || 'cricket';
+  const activeSport = activeView === 'overall' ? selectedSport : detectedSport;
 
   if (loading) return <LoadingSpinner />;
 
@@ -147,29 +193,23 @@ const StatsScreen = () => {
             showsHorizontalScrollIndicator={false}
             style={styles.sportSelector}
           >
-            <TouchableOpacity
-              style={[
-                styles.sportChip,
-                selectedSport === 'cricket' && styles.activeSportChip,
-              ]}
-              onPress={() => setSelectedSport('cricket')}
-            >
-              <Text
-                style={[
-                  styles.sportText,
-                  selectedSport === 'cricket' && styles.activeSportText,
-                ]}
-              >
-                🏏 Cricket
-              </Text>
-            </TouchableOpacity>
-            {['Football', 'Basketball', 'Volleyball'].map(sport => (
+            {SPORTS.map(({ key, label, emoji }) => (
               <TouchableOpacity
-                key={sport}
-                style={[styles.sportChip, styles.disabledChip]}
-                disabled={true}
+                key={key}
+                style={[
+                  styles.sportChip,
+                  selectedSport === key && styles.activeSportChip,
+                ]}
+                onPress={() => handleSportChange(key)}
               >
-                <Text style={styles.disabledText}>{sport}</Text>
+                <Text
+                  style={[
+                    styles.sportText,
+                    selectedSport === key && styles.activeSportText,
+                  ]}
+                >
+                  {emoji} {label}
+                </Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -208,13 +248,7 @@ const StatsScreen = () => {
             ) : (
               <>
                 {currentStats ? (
-                  selectedSport === 'cricket' || activeView === 'tournament' ? (
-                    <CricketPlayerStats stats={currentStats} />
-                  ) : (
-                    <View style={styles.placeholder}>
-                      <Text>Coming Soon</Text>
-                    </View>
-                  )
+                  <StatsComponent activeSport={activeSport} stats={currentStats} />
                 ) : (
                   <Text style={styles.placeholderText}>No stats available</Text>
                 )}
