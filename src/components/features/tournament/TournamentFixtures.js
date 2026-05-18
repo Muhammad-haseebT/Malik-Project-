@@ -91,7 +91,7 @@ function FixtureCard({ fixture, onEdit, sportId, isAdmin }) {
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-export default function TournamentFixtures({ tournamentId, sportId }) {
+export default function TournamentFixtures({ tournamentId, sportId, doubleWicket }) {
   const [fixtures, setFixtures] = useState([]);
   const [loading, setLoading] = useState(false);
   const [teams, setTeams] = useState([]);
@@ -104,8 +104,9 @@ export default function TournamentFixtures({ tournamentId, sportId }) {
   const [check, setCheck] = useState(true);
   const [form, setForm] = useState({
     team1Id: "", team2Id: "", scorerId: "", mediaScorerUsername: "",
+    commentatorUsername: "",
     venue: "", date: new Date().toISOString().split("T")[0],
-    time: "14:00", overs: "20", tournamentId,
+    time: "14:00", overs: doubleWicket ? "2" : "20", tournamentId,
   });
 
   // Auto-generate modal
@@ -120,6 +121,7 @@ export default function TournamentFixtures({ tournamentId, sportId }) {
     overs: "20",
     scorerId: "",
     mediaScorerUsername: "",
+    commentatorUsername: "",
   });
 
   const venues = [
@@ -172,10 +174,11 @@ export default function TournamentFixtures({ tournamentId, sportId }) {
       team2Id: f.team2?.id || f.team2Id,
       scorerId: f.scorerId || "",
       mediaScorerUsername: f.mediaScorerUsername || "",
+      commentatorUsername: f.commentatorUsername || "",
       venue: f.venue || "",
       date: f.date || "",
       time: f.time || "",
-      overs: f.overs?.toString() || "20",
+      overs: f.overs?.toString() || (doubleWicket ? "2" : "20"),
       tournamentId,
     });
     setModalOpen(true);
@@ -185,9 +188,9 @@ export default function TournamentFixtures({ tournamentId, sportId }) {
     setCheck(true);
     setForm({
       team1Id: teams[0]?.id || "", team2Id: teams[1]?.id || "",
-      scorerId: "", mediaScorerUsername: "", venue: "",
+      scorerId: "", mediaScorerUsername: "", commentatorUsername: "", venue: "",
       date: new Date().toISOString().split("T")[0],
-      time: "14:00", overs: "20", tournamentId,
+      time: "14:00", overs: doubleWicket ? "2" : "20", tournamentId,
     });
     setModalOpen(true);
   };
@@ -353,6 +356,11 @@ export default function TournamentFixtures({ tournamentId, sportId }) {
                   value={form.mediaScorerUsername} onChangeText={v => handleChange("mediaScorerUsername", v)}
                   autoCapitalize="none" />
               </View>
+              <View style={styles.inputGroup}>
+                <TextInput style={styles.input} placeholder="Commentator Username (Optional)"
+                  value={form.commentatorUsername} onChangeText={v => handleChange("commentatorUsername", v)}
+                  autoCapitalize="none" />
+              </View>
 
               <View style={styles.rowHalf}>
                 <View style={{ flex: 1 }}>
@@ -369,9 +377,14 @@ export default function TournamentFixtures({ tournamentId, sportId }) {
 
               {sportId == 1 && (
                 <View style={styles.inputGroup}>
-                  <TextInput style={styles.input} placeholder="Total Overs"
-                    value={form.overs} keyboardType="numeric"
-                    onChangeText={v => handleChange("overs", v)} />
+                  <TextInput
+                    style={[styles.input, doubleWicket && { backgroundColor: "#e5e7eb", color: "#6b7280" }]}
+                    placeholder="Total Overs"
+                    value={form.overs}
+                    keyboardType="numeric"
+                    editable={!doubleWicket}
+                    onChangeText={v => handleChange("overs", v)}
+                  />
                 </View>
               )}
 
@@ -454,9 +467,13 @@ export default function TournamentFixtures({ tournamentId, sportId }) {
                   <TextInput style={[styles.input, { marginBottom: 8 }]}
                     placeholder="Scorer ID" value={autoConfig.scorerId}
                     onChangeText={v => handleAutoChange("scorerId", v)} />
-                  <TextInput style={styles.input}
+                  <TextInput style={[styles.input, { marginBottom: 8 }]}
                     placeholder="Media Scorer Username" value={autoConfig.mediaScorerUsername}
                     onChangeText={v => handleAutoChange("mediaScorerUsername", v)}
+                    autoCapitalize="none" />
+                  <TextInput style={styles.input}
+                    placeholder="Commentator Username" value={autoConfig.commentatorUsername}
+                    onChangeText={v => handleAutoChange("commentatorUsername", v)}
                     autoCapitalize="none" />
                 </View>
 

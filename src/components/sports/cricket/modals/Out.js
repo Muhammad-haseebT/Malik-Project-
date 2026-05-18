@@ -93,12 +93,15 @@ export default function Out({
   team2Id,
   setIsWaiting,
   availableBatters,
+  availableBowlers,
+  isDoubleWicket,
+  isNoballs,
 }) {
-  const [dismissalType, setDismissalType] = useState("");
+  const [dismissalType, setDismissalType] = useState(isNoballs ? "Run Out" : "");
   const [caughtModal, setCaughtModal] = useState(false);
-  const [aModal, setAModal] = useState(true);
+  const [aModal, setAModal] = useState(!isNoballs);
   const [batsmanModal, setBatsmanModal] = useState(false);
-  const [runOutModal, setRunOutModal] = useState(false);
+  const [runOutModal, setRunOutModal] = useState(isNoballs);
   const [newBatsmanId, setNewBatsmanId] = useState(null);
   const [fielderId, setFielderId] = useState(null);
   const [outPlayerId, setOutPlayerId] = useState(null);
@@ -143,7 +146,7 @@ export default function Out({
     if (typeof dismissalType === "string") {
       f.dismissalType = dismissalType.toLowerCase().replace(/ /g, "");
     }
-    f.eventType = "wicket";
+    f.eventType = isNoballs ? "noball_runout" : "wicket";
     f.event = Number(runs) || 0;
 
     console.log(f);
@@ -163,7 +166,9 @@ export default function Out({
   };
 
   const getFielderItems = () => {
-    // Fixed bug where fielders were selected from batting team for "Caught"
+    if (availableBowlers && availableBowlers.length > 0) {
+      return availableBowlers.map(p => ({ id: p.id || p.playerId, name: p.name || p.playerName || 'Bowler' }));
+    }
     const bowlingTeamPlayers = battingTeamId == team1Id ? team2Players : team1Players;
     return bowlingTeamPlayers.map(p => ({ id: p.id, name: playerName(p) }));
   };
@@ -264,12 +269,14 @@ export default function Out({
             placeholder="Select Fielder"
           />
           
-          <CustomPicker
-            value={newBatsmanId}
-            onValueChange={setNewBatsmanId}
-            items={getNewBatsmanItems()}
-            placeholder="Select New Batsman"
-          />
+          {!isDoubleWicket && (
+            <CustomPicker
+              value={newBatsmanId}
+              onValueChange={setNewBatsmanId}
+              items={getNewBatsmanItems()}
+              placeholder="Select New Batsman"
+            />
+          )}
           
           <TouchableOpacity
             onPress={() => {
@@ -324,12 +331,14 @@ export default function Out({
             placeholder="Select Out Player"
           />
           
-          <CustomPicker
-            value={newBatsmanId}
-            onValueChange={setNewBatsmanId}
-            items={getNewBatsmanItems()}
-            placeholder="Select New Batsman"
-          />
+          {!isDoubleWicket && (
+            <CustomPicker
+              value={newBatsmanId}
+              onValueChange={setNewBatsmanId}
+              items={getNewBatsmanItems()}
+              placeholder="Select New Batsman"
+            />
+          )}
           
           <TouchableOpacity
             onPress={() => {
@@ -361,12 +370,14 @@ export default function Out({
             </TouchableOpacity>
           </View>
           
-          <CustomPicker
-            value={newBatsmanId}
-            onValueChange={setNewBatsmanId}
-            items={getNewBatsmanItems()}
-            placeholder="Select New Batsman"
-          />
+          {!isDoubleWicket && (
+            <CustomPicker
+              value={newBatsmanId}
+              onValueChange={setNewBatsmanId}
+              items={getNewBatsmanItems()}
+              placeholder="Select New Batsman"
+            />
+          )}
           
           <TouchableOpacity
             onPress={() => {

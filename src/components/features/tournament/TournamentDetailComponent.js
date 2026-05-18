@@ -49,7 +49,11 @@ export default function TournamentDetailComponent({
   };
   
   const handleAddTournament = () => {
-    navigation.navigate("CreateTournament", { seasonID: seasonID, sportID: sportID });
+    navigation.navigate("CreateTournament", {
+      seasonID: seasonID,
+      sportID: sportID,
+      doubleWicket: false,
+    });
   };
 
   const openMediaViewer = (index) => {
@@ -144,6 +148,7 @@ export default function TournamentDetailComponent({
                             tournamentId: tournament.id,
                             tournamentName: tournament.name,
                             sportId: sportID,
+                            doubleWicket: tournament.doubleWicket,
                           })
                     }
                   >

@@ -21,7 +21,7 @@ import LoadingSpinner from '../components/common/LoadingSpinner';
 const DetailedTournamentScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { tournamentId, tournamentName, sportId } = route.params;
+  const { tournamentId, tournamentName, sportId, doubleWicket } = route.params;
   const sportsList = [
     "cricket",
     "futsal",
@@ -69,6 +69,8 @@ const DetailedTournamentScreen = () => {
       type: 'edit',
       seasonID: overview.seasonId,
       sportID: overview.sportId,
+      doubleWicket: doubleWicket ?? overview.doubleWicket,
+      tournamentData: overview,
     });
   };
 
@@ -141,6 +143,7 @@ const DetailedTournamentScreen = () => {
               <TournamentFixtures
                 tournamentId={tournamentId}
                 sportId={sportId || overview?.sportId}
+                doubleWicket={doubleWicket ?? overview?.doubleWicket}
               />
             )}
             {activeTab === 'teams' && (

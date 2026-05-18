@@ -87,6 +87,7 @@ const MatchScoreRouteScreen = () => {
   } = rawParams;
   const matchScorerId = rawParams.scorerId;
   const matchMediaScorerUsername = rawParams.mediaScorerUsername;
+  const matchCommentatorUsername = rawParams.commentatorUsername;
 
   const initialDerivedBattingTeamId =
     initialBattingTeamId ||
@@ -149,6 +150,7 @@ const MatchScoreRouteScreen = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isScorer, setIsScorer] = useState(false);
   const [isMediaPerson, setIsMediaPerson] = useState(false);
+  const [isCommentator, setIsCommentator] = useState(false);
   const [user, setUser] = useState(null);
   const [userLoaded, setUserLoaded] = useState(false);
 
@@ -174,14 +176,16 @@ const MatchScoreRouteScreen = () => {
         const a = role === 'ADMIN';
         const s = a || username == matchScorerId;
         const m = a || username == matchMediaScorerUsername;
+        const c = a || username == matchCommentatorUsername;
 
         setIsAdmin(a);
         setIsScorer(s);
         setIsMediaPerson(m);
+        setIsCommentator(c);
       }
       setUserLoaded(true);
     });
-  }, [matchMediaScorerUsername, matchScorerId]);
+  }, [matchMediaScorerUsername, matchScorerId, matchCommentatorUsername]);
 
   useEffect(() => {
     if (!needsLineup || status !== 'UPCOMING') return;
@@ -220,7 +224,7 @@ const MatchScoreRouteScreen = () => {
   };
 
   const maxSelect = () => {
-    if (isCricket) return 11;
+    if (isCricket) return rawParams?.doubleWicket ? 2 : 11;
     if (isBD) return bdFormat === 'singles' ? 1 : 2;
     if (isTT) return ttFormat === 'singles' ? 1 : 2;
     if (isLudo) return ludoFormat === '1v1' ? 1 : 2;
@@ -324,7 +328,15 @@ const MatchScoreRouteScreen = () => {
     const selectedTeam2Players = squadTeam2.filter(p => team2Playing.has(p.id));
 
     if (isCricket)
-      return <CricketScoring {...commonProps} bTeamId={battingTeamId} />;
+      return (
+        <CricketScoring 
+          {...commonProps} 
+          bTeamId={battingTeamId} 
+          isDoubleWicket={rawParams?.doubleWicket || false}
+          isCommentator={isCommentator}
+          commentatorUsername={matchCommentatorUsername}
+        />
+      );
     if (isFutsal) return <FutsalScoring {...commonProps} />;
     if (isVB) return <VolleyballScoring {...commonProps} />;
     if (isBD) return <BadmintonScoring {...commonProps} />;
@@ -393,6 +405,15 @@ const MatchScoreRouteScreen = () => {
       <View style={[styles.header, { backgroundColor: accentColor }]}>
         <Text style={styles.headerTitle}>{sportName} Setup</Text>
       </View>
+
+      {isCricket && rawParams?.doubleWicket && (
+        <View style={styles.formatBanner}>
+          <Icon name="alert-circle" size={20} color="#b91c1c" />
+          <Text style={styles.formatBannerText}>
+            Double Wicket Format Active — Wicket = -2 runs. Limit 2 squad players.
+          </Text>
+        </View>
+      )}
 
       <View style={styles.card}>
         <View style={styles.teamsRow}>
@@ -1127,6 +1148,24 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 1,
+  },
+  formatBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fef2f2',
+    borderColor: '#fecaca',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 16,
+    margin: 16,
+    marginBottom: 0,
+    gap: 8,
+  },
+  formatBannerText: {
+    color: '#b91c1c',
+    fontSize: 14,
+    fontWeight: '700',
+    flex: 1,
   },
 });
 

@@ -47,6 +47,7 @@ const CreateTournamentScreen = () => {
     username: params.username || '',
     seasonId: seasonID,
     sportsId: sportID,
+    doubleWicket: params.doubleWicket || false,
   });
 
   useEffect(() => {
@@ -193,6 +194,19 @@ const CreateTournamentScreen = () => {
             onSelect={val => setFormData({ ...formData, tournamentType: val })}
           />
 
+          {/* Double Wicket Checkbox */}
+          <TouchableOpacity
+            style={styles.checkboxContainer}
+            onPress={() => setFormData({ ...formData, doubleWicket: !formData.doubleWicket })}
+          >
+            <Icon
+              name={formData.doubleWicket ? 'checkbox' : 'square-outline'}
+              size={24}
+              color={formData.doubleWicket ? '#dc2626' : '#6b7280'}
+            />
+            <Text style={styles.checkboxLabel}>Double Wicket Format (Cricket)</Text>
+          </TouchableOpacity>
+
           <Text style={styles.label}>Organizer Email / Arid No</Text>
           <TextInput
             style={styles.input}
@@ -287,6 +301,18 @@ const styles = StyleSheet.create({
     marginLeft: 8,
     fontSize: 16,
     color: '#1f2937',
+  },
+  checkboxContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+    paddingVertical: 8,
+  },
+  checkboxLabel: {
+    marginLeft: 8,
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#374151',
   },
   submitButton: {
     backgroundColor: '#dc2626',

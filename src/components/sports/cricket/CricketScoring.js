@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Modal, ActivityIndicator, Alert, Linking, Share, Image } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Modal, ActivityIndicator, Alert, Linking, Share, Image, TextInput } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from "@react-navigation/native";
@@ -114,6 +114,9 @@ export default function CricketScoring({
   inningsId,
   scorerId,
   mediaScorerUsername,
+  isDoubleWicket = false,
+  isCommentator = false,
+  commentatorUsername = "",
 }) {
   const navigation = useNavigation();
   const [match, setMatch] = useState(null);
@@ -121,6 +124,20 @@ export default function CricketScoring({
   const [error, setError] = useState(null);
   const nav = ["Scoring", "Summary", "Scorecard", "Balls", "Media", "Favourites", "Info"];
   const [activeTab, setActiveTab] = useState("Scoring");
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatInput, setChatInput] = useState("");
+  const [isNoballs, setIsNoballs] = useState(false);
+  const chatSocketRef = useRef(null);
+  const chatScrollViewRef = useRef(null);
+
+  useEffect(() => {
+    if (activeTab === "Scoring") {
+      setTimeout(() => {
+        chatScrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    }
+  }, [chatMessages, activeTab]);
+
   const firstInningsRef = useRef(true);
 
   const [user, setUser] = useState("");
@@ -162,8 +179,16 @@ export default function CricketScoring({
   const [availableBatters, setAvailableBatters] = useState([]);
   const [availableBowlers, setAvailableBowlers] = useState([]);
 
-  const openModal = (name) => setModals({ ...ALL_MODALS_OFF, [name]: true });
-  const closeAllModals = () => setModals(ALL_MODALS_OFF);
+  const openModal = (name) => {
+    if (name !== "outModal") {
+      setIsNoballs(false);
+    }
+    setModals({ ...ALL_MODALS_OFF, [name]: true });
+  };
+  const closeAllModals = () => {
+    setIsNoballs(false);
+    setModals(ALL_MODALS_OFF);
+  };
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [isScorer, setIsScorer] = useState(false);
@@ -335,6 +360,7 @@ export default function CricketScoring({
     } else if (activeTab === "Favourites") {
       fetchAccountFavs();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
   
   // Web parity: team1Players = batters, team2Players = bowlers
@@ -498,6 +524,79 @@ export default function CricketScoring({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    let isActive = true;
+    const shouldConnect = (activeTab === "Scoring" || isCommentator) && !canEdit;
+
+    if (shouldConnect) {
+      if (!chatSocketRef.current) {
+        let socketBase = config.SOCKET_URL;
+        if (!socketBase && config.BASE_URL) {
+          socketBase = config.BASE_URL.replace(/^http/, 'ws').replace(/\/api$/, '');
+        }
+        // Replace /ws with /ws/chat
+        const chatBase = socketBase.endsWith('/ws')
+          ? socketBase.replace(/\/ws$/, '/ws/chat')
+          : socketBase + '/ws/chat';
+
+        const finalUrl = `${chatBase}?matchId=${matchId}&username=${commentatorUsername || ""}`;
+
+        const ws = new WebSocket(finalUrl);
+        chatSocketRef.current = ws;
+
+        ws.onopen = () => {
+          console.log("Chat connected to WebSocket");
+        };
+
+        ws.onmessage = (event) => {
+          if (!isActive) return;
+          try {
+            const msg = JSON.parse(event.data);
+            setChatMessages((prev) => {
+              // Deduplicate messages with identical content, sender, and timestamp
+              const isDuplicate = prev.some(
+                (existing) =>
+                  existing.message === msg.message &&
+                  existing.username === msg.username &&
+                  existing.timestamp === msg.timestamp
+              );
+              if (isDuplicate) return prev;
+
+              const updated = [...prev, msg];
+              if (updated.length > 100) {
+                return updated.slice(updated.length - 100);
+              }
+              return updated;
+            });
+          } catch (e) {
+            console.error("Error parsing chat message JSON:", e);
+          }
+        };
+
+        ws.onclose = () => {
+          chatSocketRef.current = null;
+        };
+
+        ws.onerror = (error) => {
+          console.error("Chat WebSocket error:", error);
+        };
+      }
+    } else {
+      if (chatSocketRef.current) {
+        chatSocketRef.current.close();
+        chatSocketRef.current = null;
+      }
+    }
+
+    return () => {
+      isActive = false;
+      if (chatSocketRef.current) {
+        chatSocketRef.current.close();
+        chatSocketRef.current = null;
+      }
+    };
+  }, [activeTab, isCommentator, matchId, commentatorUsername, canEdit]);
 
   const handleModalLogic = (receivedData, superOverRestored = false) => {
     const { isAdmin, isScorer, isMediaPerson } = rolesRef.current;
@@ -883,7 +982,7 @@ export default function CricketScoring({
             <View style={styles.ballsContainer}>
               {data.cricketBalls?.map((ball, index) => {
                 let bgColor = "#ca8a04"; // yellow-600
-                if (ball.eventType === "wicket") bgColor = "#dc2626"; // red-600
+                if (ball.eventType === "wicket" || ball.eventType === "noball_runout") bgColor = "#dc2626"; // red-600
                 else if (ball.eventType === "penalty") bgColor = "#f97316"; // orange-500
                 else if (["bye", "legbye", "noball", "wide"].includes(ball.eventType)) bgColor = "#2563eb"; // blue-600
                 else if (ball.eventType === "run") bgColor = "#16a34a"; // green-600
@@ -902,9 +1001,11 @@ export default function CricketScoring({
                     )}
                     <View style={[styles.ballCircle, { backgroundColor: bgColor }]}>
                       <Text style={styles.ballText}>
-                        {ball.eventType !== "run" && ball.eventType !== "boundary"
-                          ? `${ball.event}${eventLabel[ball.eventType] || ""}`
-                          : ball.event}
+                        {ball.eventType === "noball_runout"
+                          ? `${ball.event}NR`
+                          : ball.eventType !== "run" && ball.eventType !== "boundary"
+                            ? `${ball.event}${eventLabel[ball.eventType] || ""}`
+                            : ball.event}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -933,6 +1034,111 @@ export default function CricketScoring({
               }
             }}
           />
+        )}
+
+        {/* Live Commentary Chat Box */}
+        {activeTab === "Scoring" && !canEdit && (
+          <View style={chatStyles.chatContainer}>
+            <View style={chatStyles.chatHeader}>
+              <Text style={chatStyles.chatHeaderTitle}>Live Match Commentary</Text>
+              <View style={chatStyles.liveDot} />
+            </View>
+
+            <ScrollView
+              ref={chatScrollViewRef}
+              style={chatStyles.chatMessagesList}
+              contentContainerStyle={{ paddingBottom: 16 }}
+            >
+              {chatMessages.filter(msg => msg.type !== "system").length === 0 ? (
+                <Text style={chatStyles.emptyChatText}>
+                  No commentary messages yet. Be the first to start!
+                </Text>
+              ) : (
+                chatMessages
+                  .filter(msg => msg.type !== "system")
+                  .map((msg, idx) => {
+                    const isMsgCommentator = msg.username === commentatorUsername;
+                    return (
+                      <View key={idx} style={[chatStyles.bubbleContainer, isMsgCommentator ? chatStyles.bubbleCommentatorAlign : chatStyles.bubbleSpectatorAlign]}>
+                        <View style={[chatStyles.bubble, isMsgCommentator ? chatStyles.bubbleCommentator : chatStyles.bubbleSpectator]}>
+                          <View style={chatStyles.bubbleHeader}>
+                            <Text style={[chatStyles.bubbleUser, isMsgCommentator ? chatStyles.bubbleUserCommentator : chatStyles.bubbleUserSpectator]}>
+                              {msg.username}
+                            </Text>
+                            <Text style={[chatStyles.bubbleTime, isMsgCommentator ? chatStyles.bubbleTimeCommentator : chatStyles.bubbleTimeSpectator]}>
+                              {msg.timestamp || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </Text>
+                          </View>
+                          <Text style={[chatStyles.bubbleText, isMsgCommentator ? chatStyles.bubbleTextCommentator : chatStyles.bubbleTextSpectator]}>
+                            {msg.message || msg.text}
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  })
+              )}
+            </ScrollView>
+
+            <View style={chatStyles.chatFooter}>
+              {isCommentator ? (
+                <View style={chatStyles.commentatorInputRow}>
+                  <TextInput
+                    style={chatStyles.commentatorInput}
+                    value={chatInput}
+                    onChangeText={setChatInput}
+                    placeholder="Type official match commentary..."
+                    placeholderTextColor="#9ca3af"
+                  />
+                  <TouchableOpacity
+                    style={chatStyles.chatSendBtn}
+                    onPress={() => {
+                      if (!chatInput.trim()) return;
+                      if (chatSocketRef.current && chatSocketRef.current.readyState === WebSocket.OPEN) {
+                        chatSocketRef.current.send(
+                          JSON.stringify({
+                            message: chatInput,
+                            username: commentatorUsername,
+                          })
+                        );
+                        setChatInput("");
+                      } else {
+                        Alert.alert("Connection Lost", "Chat connection is lost. Reconnecting...");
+                      }
+                    }}
+                  >
+                    <Text style={chatStyles.chatSendBtnText}>Send</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View style={chatStyles.reactionContainer}>
+                  <Text style={chatStyles.reactionLabel}>React to live action:</Text>
+                  <View style={chatStyles.reactionRow}>
+                    {["🔥", "❤️", "👏", "😮"].map((emoji) => (
+                      <TouchableOpacity
+                        key={emoji}
+                        style={chatStyles.reactionBtn}
+                        onPress={() => {
+                          const currentUsername = user?.username || "Guest";
+                          if (chatSocketRef.current && chatSocketRef.current.readyState === WebSocket.OPEN) {
+                            chatSocketRef.current.send(
+                              JSON.stringify({
+                                message: emoji,
+                                username: currentUsername,
+                              })
+                            );
+                          } else {
+                            Alert.alert("Connection Lost", "Chat connection is lost. Reconnecting...");
+                          }
+                        }}
+                      >
+                        <Text style={chatStyles.reactionEmoji}>{emoji}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              )}
+            </View>
+          </View>
         )}
 
         {/* Action Pad */}
@@ -1523,6 +1729,14 @@ export default function CricketScoring({
           setData={setData}
           socket={socketRef.current}
           setIsWaiting={setIsWaiting}
+          onNbRoTransition={(customRuns) => {
+            setIsNoballs(true);
+            setData((prev) => ({
+              ...prev,
+              runsOnThisBall: Number(customRuns) || 0,
+            }));
+            openModal("outModal");
+          }}
         />
       )}
 
@@ -1541,6 +1755,9 @@ export default function CricketScoring({
           team2Id={team2Id}
           setIsWaiting={setIsWaiting}
           availableBatters={availableBatters}
+          availableBowlers={availableBowlers}
+          isDoubleWicket={isDoubleWicket}
+          isNoballs={isNoballs}
         />
       )}
 
@@ -1763,4 +1980,188 @@ const styles = StyleSheet.create({
   emptyBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40 },
   emptyEmoji: { fontSize: 48, marginBottom: 10 },
   emptyText: { fontSize: 14, color: '#6b7280', textAlign: 'center' },
+});
+
+const chatStyles = StyleSheet.create({
+  chatContainer: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    marginBottom: 16,
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#f3f4f6',
+    height: 380,
+    overflow: 'hidden',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 6,
+  },
+  chatHeader: {
+    backgroundColor: '#dc2626',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#ef4444',
+  },
+  chatHeaderTitle: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  liveDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#22c55e',
+  },
+  chatMessagesList: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingTop: 12,
+  },
+  emptyChatText: {
+    textAlign: 'center',
+    color: '#9ca3af',
+    marginTop: 64,
+    fontStyle: 'italic',
+    fontSize: 14,
+  },
+  bubbleContainer: {
+    width: '100%',
+    marginVertical: 4,
+    flexDirection: 'row',
+  },
+  bubbleSpectatorAlign: {
+    justifyContent: 'flex-start',
+  },
+  bubbleCommentatorAlign: {
+    justifyContent: 'flex-end',
+  },
+  bubble: {
+    maxWidth: '85%',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  bubbleSpectator: {
+    backgroundColor: '#f3f4f6',
+    borderTopLeftRadius: 0,
+  },
+  bubbleCommentator: {
+    backgroundColor: '#dc2626',
+    borderTopRightRadius: 0,
+    borderLeftWidth: 4,
+    borderLeftColor: '#991b1b',
+  },
+  bubbleHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: 4,
+    gap: 8,
+  },
+  bubbleUser: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    textTransform: 'uppercase',
+  },
+  bubbleUserSpectator: {
+    color: '#4b5563',
+  },
+  bubbleUserCommentator: {
+    color: '#fee2e2',
+  },
+  bubbleTime: {
+    fontSize: 8,
+  },
+  bubbleTimeSpectator: {
+    color: '#9ca3af',
+  },
+  bubbleTimeCommentator: {
+    color: '#fca5a5',
+  },
+  bubbleText: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  bubbleTextSpectator: {
+    color: '#1f2937',
+  },
+  bubbleTextCommentator: {
+    color: '#ffffff',
+  },
+  chatFooter: {
+    borderTopWidth: 1,
+    borderTopColor: '#f3f4f6',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: '#f9fafb',
+  },
+  commentatorInputRow: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+  },
+  commentatorInput: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 13,
+    color: '#1f2937',
+  },
+  chatSendBtn: {
+    backgroundColor: '#dc2626',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 1,
+  },
+  chatSendBtnText: {
+    color: '#ffffff',
+    fontWeight: 'bold',
+    fontSize: 13,
+  },
+  reactionContainer: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  reactionLabel: {
+    fontSize: 11,
+    color: '#9ca3af',
+    fontWeight: '600',
+  },
+  reactionRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  reactionBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowOffset: { width: 0, height: 1 },
+    shadowRadius: 2,
+  },
+  reactionEmoji: {
+    fontSize: 20,
+  },
 });

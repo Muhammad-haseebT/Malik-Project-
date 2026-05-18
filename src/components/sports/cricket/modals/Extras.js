@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, TextInput } from 'react-native';
 
 export default function Extras({
   mainModal,
@@ -8,7 +8,9 @@ export default function Extras({
   setExtraModal,
   socket,
   setIsWaiting,
+  onNbRoTransition,
 }) {
+  const [customRuns, setCustomRuns] = useState('0');
   const list = [
     { name: extraType, value: 1 },
     { name: extraType, value: 2 },
@@ -87,6 +89,43 @@ export default function Extras({
           ))}
         </View>
       )}
+
+      {extraType == "noball" && (
+        <View style={styles.customNbContainer}>
+          <Text style={styles.customNbLabel}>Custom No Ball runs:</Text>
+          <View style={styles.customNbRow}>
+            <TextInput
+              style={styles.customNbInput}
+              keyboardType="numeric"
+              value={customRuns}
+              onChangeText={setCustomRuns}
+              placeholder="e.g. 4"
+              placeholderTextColor="#9ca3af"
+            />
+            <TouchableOpacity
+              style={styles.customNbSubmitBtn}
+              onPress={() => {
+                const val = parseInt(customRuns, 10) || 0;
+                setIsWaiting?.(true);
+                sendData(val, "noball");
+                setExtraModal(false);
+                mainModal(true);
+              }}
+            >
+              <Text style={styles.customNbSubmitBtnText}>Submit NB</Text>
+            </TouchableOpacity>
+          </View>
+          <TouchableOpacity
+            style={styles.nbRoBtn}
+            onPress={() => {
+              const val = parseInt(customRuns, 10) || 0;
+              onNbRoTransition?.(val);
+            }}
+          >
+            <Text style={styles.nbRoBtnText}>NB + Run Out (NB+RO)</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }
@@ -126,5 +165,58 @@ const styles = StyleSheet.create({
     color: '#dc2626',
     fontSize: 24,
     fontWeight: 'bold',
+  },
+  customNbContainer: {
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  customNbLabel: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  customNbRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  customNbInput: {
+    flex: 1,
+    backgroundColor: 'white',
+    color: 'black',
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 14,
+  },
+  customNbSubmitBtn: {
+    backgroundColor: 'white',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  customNbSubmitBtnText: {
+    color: '#dc2626',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  nbRoBtn: {
+    backgroundColor: '#eab308',
+    paddingVertical: 12,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  nbRoBtnText: {
+    color: 'black',
+    fontWeight: '700',
+    fontSize: 14,
   },
 });

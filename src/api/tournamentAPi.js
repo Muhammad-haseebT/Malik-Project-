@@ -14,3 +14,8 @@ export const getTournamentPointsApi = (tournamentId) => {
 export const updateTournamentAPi = (tournamentId, formData) => {
     return axios.put(`${API_URL}tournament/${tournamentId}`, formData);
 };
+
+export const getTournamentBySeasonIdAndSportId = (seasonId, SportId) => {
+  return axios.get(`${API_URL}tournament/${SportId}/${seasonId}`);
+};
+
